@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="common :: meta_header('部品詳細: ' + ${part.partName}, ~{::link})">
+        <!-- カスタムCSS -->
+        <link rel="stylesheet" th:href="@{\css\parts\detail.css}">
+    </head>
+    <body class="bg-light">
+        <!-- ナビゲーションバー（権限制御付き） -->
+        <nav th:replace="common :: nav_bar">
+        </nav>
+
+        <!-- ヘッダー -->
+        <div th:replace="common :: header_section('部品詳細情報',
+            'fas fa-info-circle', 
+            '登録されている部品の詳細を確認できます', 
+            '部品一覧に戻る', 
+            'fas fa-list', 
+            '/parts')"
+        >
+        </div>
+
+        <div class="container">
+            <!-- 詳細カード -->
+            <div class="detail-card">
+                <!-- 部品ヘッダー -->
+                <div class="detail-header text-center">
+                    <div class="part-title" th:text="${part.partName}">トルクコンバーター</div>
+                    <div class="part-number">
+                        <i class="fas fa-barcode me-2"></i>
+                        <span th:text="${part.partNumber}">AT001</span>
+                    </div>
+                    <!-- ★追加: カテゴリバッジ（ヘッダー部分） -->
+                    <div th:if="${part.category != null}" class="mt-3">
+                        <div class="category-badge">
+                            <i class="fas fa-folder me-2"></i>
+                            <span th:text="${part.category.getFullPath()}">エンジン系部品 > トルクコンバーター</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ★追加: カテゴリ情報カード -->
+                <div th:if="${part.category != null}" class="category-card card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-folder me-2"></i>カテゴリ情報
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>カテゴリ:</strong>
+                                <div class="mt-2">
+                                    <span th:text="${part.category.getFullPath()}" class="h6 text-primary">
+                                        エンジン系部品 > トルクコンバーター
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>カテゴリタイプ:</strong>
+                                <div class="mt-2">
+                                    <span th:if="${part.category.parent == null}" class="badge bg-primary">大分類</span>
+                                    <span th:if="${part.category.parent != null}" class="badge bg-secondary">小分類</span>
+                                    <span th:if="${part.category.parent != null}" class="text-muted ms-2">
+                                        （親: <span th:text="${part.category.parent.name}">エンジン系部品</span>）
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div th:if="${part.category.description != null and !part.category.description.empty}" class="mt-3">
+                            <strong>カテゴリ説明:</strong>
+                            <p class="mt-2 text-muted" th:text="${part.category.description}">カテゴリの詳細説明</p>
+                        </div>
+                        <div class="mt-3">
+                            <a th:href="@{/parts/search(categoryId=${part.category.id})}" class="category-link">
+                                <i class="fas fa-search me-1"></i>
+                                このカテゴリの他の部品を検索
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ★追加: カテゴリ未設定の場合 -->
+                <div th:unless="${part.category != null}" class="no-category">
+                    <i class="fas fa-folder-open fa-2x mb-3"></i>
+                    <p><strong>カテゴリが設定されていません</strong></p>
+                    <p class="small">カテゴリを設定すると検索やフィルタリングが便利になります。</p>
+                    <a th:href="@{/parts/{id}/edit(id=${part.id})}" class="btn btn-outline-warning btn-sm">
+                        <i class="fas fa-edit me-1"></i>カテゴリを設定する
+                    </a>
+                </div>
+
+                <!-- 基本情報グリッド -->
+                <div class="info-grid">
+                    <!-- 価格 -->
+                    <div class="info-item text-center">
+                        <label class="info-label">
+                            <i class="fas fa-yen-sign me-2"></i>価格
+                        </label>
+                        <div class="price-display">
+                            ¥<span th:text="${#numbers.formatDecimal(part.price, 1, 0)}">50,000</span>
+                        </div>
+                    </div>
+
+                    <!-- メーカー -->
+                    <div class="info-item">
+                        <label class="info-label">
+                            <i class="fas fa-industry me-2"></i>メーカー
+                        </label>
+                        <div class="info-value" th:text="${part.manufacturer ?: '未設定'}">AISIN</div>
+                    </div>
+
+                    <!-- 登録日時 -->
+                    <div class="info-item">
+                        <label class="info-label">
+                            <i class="fas fa-calendar-plus me-2"></i>登録日時
+                        </label>
+                        <div class="info-value" th:text="${#temporals.format(part.createdAt, 'yyyy年MM月dd日 HH:mm')}">
+                            2024年09月04日 10:30
+                        </div>
+                    </div>
+
+                    <!-- 最終更新日時 -->
+                    <div class="info-item" th:if="${part.updatedAt != null and part.updatedAt != part.createdAt}">
+                        <label class="info-label">
+                            <i class="fas fa-edit me-2"></i>最終更新日時
+                        </label>
+                        <div class="info-value" th:text="${#temporals.format(part.updatedAt, 'yyyy年MM月dd日 HH:mm')}">
+                            2024年09月04日 12:15
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 説明カード -->
+                <div class="description-card card" th:if="${part.description != null and !part.description.empty}">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-comment-alt me-2"></i>説明
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text" th:text="${part.description}" style="white-space: pre-wrap;">
+                            CVT（無段変速機）用のトルクコンバーターです。
+                            エンジンの回転をトランスミッションに伝達する重要な部品です。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 説明がない場合 -->
+                <div class="no-description" th:if="${part.description == null or part.description.empty}">
+                    <i class="fas fa-comment-slash fa-2x mb-3"></i>
+                    <p>この部品には説明が登録されていません。</p>
+                </div>
+
+                <!-- タイムスタンプ情報 -->
+                <div class="timestamp-info">
+                    <small>
+                        <i class="fas fa-clock me-2"></i>
+                        <strong>データベースID:</strong> <span th:text="${part.id}">1</span> |
+                        <strong>登録:</strong> <span th:text="${#temporals.format(part.createdAt, 'yyyy/MM/dd HH:mm:ss')}">2024/09/04 10:30:45</span>
+                        <span th:if="${part.updatedAt != null and part.updatedAt != part.createdAt}">
+                            | <strong>更新:</strong> <span th:text="${#temporals.format(part.updatedAt, 'yyyy/MM/dd HH:mm:ss')}">2024/09/04 12:15:30</span>
+                        </span>
+                        <!-- ★追加: カテゴリ情報 -->
+                        <span th:if="${part.category != null}">
+                            | <strong>カテゴリ:</strong> <span th:text="${part.category.getFullPath()}">エンジン系部品 > トルクコンバーター</span>
+                        </span>
+                    </small>
+                </div>
+
+                <!-- アクションボタン -->
+                <div class="row">
+                    <div class="col-12">
+                        <!-- デスクトップ表示 -->
+                        <div class="d-none d-md-block text-center">
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                <!-- 編集ボタン -->
+                                <a th:href="@{/parts/{id}/edit(id=${part.id})}" class="btn btn-warning-custom">
+                                    <i class="fas fa-edit me-2"></i>編集する
+                                </a>
+                                
+                                <!-- 削除ボタン -->
+                                <form th:action="@{/parts/{id}/delete(id=${part.id})}" 
+                                    method="post" 
+                                    style="display: inline;"
+                                    class="delete-form">
+                                    <button type="submit" class="btn btn-danger-custom">
+                                        <i class="fas fa-trash me-2"></i>削除する
+                                    </button>
+                                </form>
+                                
+                                <!-- カテゴリ検索ボタン -->
+                                <a th:if="${part.category != null}" 
+                                th:href="@{/parts/search(categoryId=${part.category.id})}" 
+                                class="btn btn-custom">
+                                    <i class="fas fa-search me-2"></i>同カテゴリ検索
+                                </a>
+                                
+                                <!-- 一覧に戻るボタン -->
+                                <a href="/parts" class="btn btn-secondary-custom">
+                                    <i class="fas fa-list me-2"></i>一覧に戻る
+                                </a>
+                                
+                                <!-- 新規登録ボタン -->
+                                <a href="/parts/new" class="btn btn-custom">
+                                    <i class="fas fa-plus me-2"></i>新規登録
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- モバイル表示 -->
+                        <div class="d-md-none">
+                            <div class="btn-group-mobile">
+                                <!-- 編集ボタン -->
+                                <a th:href="@{/parts/{id}/edit(id=${part.id})}" class="btn btn-warning-custom">
+                                    <i class="fas fa-edit me-2"></i>編集する
+                                </a>
+                                
+                                <!-- 削除ボタン -->
+                                <form th:action="@{/parts/{id}/delete(id=${part.id})}" 
+                                    method="post"
+                                    class="delete-form">
+                                    <button type="submit" class="btn btn-danger-custom w-100">
+                                        <i class="fas fa-trash me-2"></i>削除する
+                                    </button>
+                                </form>
+                                
+                                <!-- カテゴリ検索ボタン -->
+                                <a th:if="${part.category != null}" 
+                                th:href="@{/parts/search(categoryId=${part.category.id})}" 
+                                class="btn btn-custom">
+                                    <i class="fas fa-search me-2"></i>同カテゴリ検索
+                                </a>
+                                
+                                <!-- 一覧に戻るボタン -->
+                                <a href="/parts" class="btn btn-secondary-custom">
+                                    <i class="fas fa-list me-2"></i>一覧に戻る
+                                </a>
+                                
+                                <!-- 新規登録ボタン -->
+                                <a href="/parts/new" class="btn btn-custom">
+                                    <i class="fas fa-plus me-2"></i>新規登録
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            <!-- フッター -->
+            <div class="text-center mt-5 mb-3">
+                <small class="text-muted">AT部品在庫管理システム &copy; 2025</small>
+            </div>
+        </div>
+        <div th:replace="common :: common_scripts(~{::script})">
+            <!-- カスタムJavaScript -->
+            <script id="detailScript" 
+                th:src="@{\js\parts\detail.js}" 
+                th:data-parts-name="${part.partName}" 
+                th:data-parts-number="${part.partNumber}"
+            >
+            </script>
+        </div>
+    </body>
+</html>

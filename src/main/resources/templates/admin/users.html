@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="common :: meta_header('ユーザー管理', ~{::link})">
+</head>
+<body class="bg-light">
+    
+	<!-- ナビゲーションバー（権限制御付き） -->
+	<nav th:replace="common :: nav_bar" class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+	</nav>
+
+
+    <!-- ヘッダー -->
+    <div class="header-section" th:replace="common::header_section('ユーザー管理',
+        'fas fa-users',
+        'システムユーザーの登録・編集・権限管理',
+        '新規ユーザー登録',
+        'fas fa-user-plus',
+        '/admin/users/new'
+    )">
+    </div>
+
+    <!-- メインコンテンツ -->
+    <div class="container">
+        <!-- メッセージ表示 -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- ユーザー一覧テーブル -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>ユーザー一覧
+                </h5>
+            </div>
+            
+            <div class="card-body p-0" th:if="${not #lists.isEmpty(users)}">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>ユーザー</th>
+                                <th>ユーザー名</th>
+                                <th>メールアドレス</th>
+                                <th>権限</th>
+                                <th>状態</th>
+                                <th>登録日時</th>
+                                <th class="text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="user : ${users}">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar" th:text="${#strings.substring(user.fullName, 0, 1)}">U</div>
+                                        <div>
+                                            <div class="fw-bold" th:text="${user.fullName}">表示名</div>
+                                            <small class="text-muted" th:text="'ID: ' + ${user.id}">ID</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <strong th:text="${user.username}">username</strong>
+                                </td>
+                                <td th:text="${user.email}">email@example.com</td>
+                                <td>
+                                    <div th:each="role : ${user.roles}">
+                                        <span th:if="${role.roleName == 'ROLE_ADMIN'}" class="badge bg-danger">
+                                            <i class="fas fa-user-shield me-1"></i>管理者
+                                        </span>
+                                        <span th:if="${role.roleName == 'ROLE_USER'}" class="badge bg-primary">
+                                            <i class="fas fa-user me-1"></i>一般ユーザー
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span th:if="${user.enabled}" class="text-success">有効</span>
+                                    <span th:unless="${user.enabled}" class="text-danger">無効</span>
+                                </td>
+                                <td th:text="${#temporals.format(user.createdAt, 'yyyy/MM/dd HH:mm')}">
+                                    2025/09/10 15:30
+                                </td>
+								<!-- 操作ボタン部分を修正 -->
+								<td class="text-center">
+								    <div class="btn-group" role="group">
+								        <!-- 編集ボタン（既存） -->
+								        <a th:href="@{/admin/users/{id}/edit(id=${user.id})}" 
+								           class="btn btn-outline-primary btn-sm" 
+								           title="編集">
+								            <i class="fas fa-edit"></i>
+								        </a>
+								        
+								        <!-- 削除ボタン（自分以外に表示） -->
+								        <button type="button" 
+								                class="btn btn-outline-danger btn-sm"
+								                title="削除"
+								                th:unless="${user.username == #authentication.principal.username}"
+								                data-bs-toggle="modal" 
+								                th:data-bs-target="'#deleteModal-' + ${user.id}">
+								            <i class="fas fa-trash"></i>
+								        </button>
+								        
+								        <!-- 自分自身の場合の保護表示 -->
+								        <span th:if="${user.username == #authentication.principal.username}"
+								              class="badge bg-info ms-1"
+								              title="現在ログイン中のため削除できません">
+								            <i class="fas fa-user-shield"></i> ログイン中
+								        </span>
+								    </div>
+								</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- ユーザーが存在しない場合 -->
+            <div class="card-body text-center py-5" th:if="${#lists.isEmpty(users)}">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">ユーザーが登録されていません</h5>
+                <p class="text-muted mb-3">新しいユーザーを登録してください。</p>
+                <a th:href="@{/admin/users/new}" class="btn btn-primary">
+                    <i class="fas fa-user-plus me-2"></i>新規ユーザー登録
+                </a>
+            </div>
+        </div>
+
+        <!-- フッター -->
+        <div class="text-center mt-5 mb-3">
+            <small class="text-muted">AT部品在庫管理システム &copy; 2025</small>
+        </div>
+    </div>
+	<!-- 削除確認モーダル（各ユーザーごと） -->
+	<div th:each="user : ${users}" 
+	     th:id="'deleteModal-' + ${user.id}" 
+	     class="modal fade" 
+	     tabindex="-1" 
+	     role="dialog">
+	    <div class="modal-dialog modal-dialog-centered">
+	        <div class="modal-content">
+	            <div class="modal-header bg-danger text-white">
+	                <h5 class="modal-title">
+	                    <i class="fas fa-exclamation-triangle me-2"></i>削除確認
+	                </h5>
+	                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+	            </div>
+	            <div class="modal-body">
+	                <div class="text-center mb-3">
+	                    <i class="fas fa-user-times fa-3x text-danger mb-3"></i>
+	                    <h6>本当に削除しますか？</h6>
+	                </div>
+	                <div class="alert alert-warning">
+	                    <i class="fas fa-exclamation-triangle me-2"></i>
+	                    <strong>ユーザー：</strong><span th:text="${user.fullName}"></span><br>
+	                    <strong>ユーザー名：</strong><span th:text="${user.username}"></span><br>
+	                    <small class="text-muted">この操作は元に戻すことができません。</small>
+	                </div>
+	            </div>
+	            <div class="modal-footer">
+	                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+	                    <i class="fas fa-times me-1"></i>キャンセル
+	                </button>
+	                <form th:action="@{/admin/users/{id}/delete(id=${user.id})}" 
+	                      method="post" 
+	                      style="display: inline;">
+	                    <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+	                    <button type="submit" class="btn btn-danger">
+	                        <i class="fas fa-trash me-1"></i>削除実行
+	                    </button>
+	                </form>
+	            </div>
+	        </div>
+	    </div>
+	</div>
+
+    <!-- JSファイルの読み込み -->
+    <div th:replace="common::common_scripts(~{::script})"></div>
+</body>
+</html>
